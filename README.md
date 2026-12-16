@@ -1,3 +1,5 @@
+<img src="assets/mascot.svg" alt="The QA inspector: a tick box in a deerstalker with a magnifying glass" width="150" align="right">
+
 # <img src="assets/logo.svg" alt="" width="40" align="top"> Claude QA skills
 
 Things I build with Claude rarely crash. When they're wrong, they're quietly wrong:

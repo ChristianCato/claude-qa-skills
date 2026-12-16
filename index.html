@@ -87,6 +87,11 @@
   @media (max-width: 920px) { .hero, .probe, .install { grid-template-columns: 1fr; } .skills { grid-template-columns: 1fr 1fr; } .skill.start { grid-column: span 2; grid-template-columns: 1fr; } .points { grid-template-columns: 1fr; } .term { transform: none; } nav .links a:not(.gh) { display: none; } }
   @media (max-width: 560px) { .skills { grid-template-columns: 1fr; } .skill.start { grid-column: span 1; } .term { font-size: 12px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* The mascot perches on the hero card */
+  .perch { position: relative; }
+  .mascot { position: absolute; width: 132px; top: -118px; right: 84px; z-index: 2; pointer-events: none; }
+  @media (max-width: 920px) { .mascot { width: 104px; top: -92px; } }
 </style>
 </head>
 <body>
@@ -112,12 +117,12 @@
         <a class="btn light" href="skills/qa-review/report-template.html">Open a sample report card</a>
       </div>
     </div>
-    <div class="term" aria-label="Worked examples checked against the app, going from mismatches to matches">
+    <div class="perch"><img class="mascot" src="assets/mascot.svg" alt="The QA inspector: a tick box in a deerstalker with a magnifying glass" width="132" height="169"><div class="term" aria-label="Worked examples checked against the app, going from mismatches to matches">
       <div class="bar"><span>qa-numbers</span><span id="phase">before</span></div>
       <div class="cmd">$ node --test src/pacing.test.js</div>
       <div id="rows"></div>
       <div class="note" id="note">Each case worked out by hand first, so the app can't steer the answer.</div>
-    </div>
+    </div></div>
   </header>
 </div>
 
