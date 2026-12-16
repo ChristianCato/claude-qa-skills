@@ -114,7 +114,8 @@ claude-qa-skills/
 │   ├── qa-review/        SKILL.md, report-template.html
 │   └── qa-*/             SKILL.md for each of the seven areas
 ├── index.html            the page at christiancato.github.io/claude-qa-skills
-├── assets/               logo and the report card preview
+├── demos/                CSV, rounding and clock-change demos, one HTML file each
+├── assets/               logo, mascot, previews and report card examples
 └── .claude-plugin/       plugin and marketplace manifests
 ```
 

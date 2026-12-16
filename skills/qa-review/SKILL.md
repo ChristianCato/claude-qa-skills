@@ -99,6 +99,31 @@ Copy [`report-template.html`](report-template.html) into the project as `.qa-rev
 - `left` items carry a `severity`, which drives the gates.
 - `metrics` holds the counts that tell the story: flows passing, worked examples matching, tests, console errors.
 
+### Area drill-downs
+
+Clicking an area card opens a plain-English breakdown of that score. It is built from `details`, one entry per area you scored, keyed by area. Fill it for every scored area, not just the ones with problems:
+
+```json
+"details": {
+  "numbers": {
+    "summary": "One or two plain sentences: what was wrong and what is true now.",
+    "looked_at": ["Twelve worked examples from the payroll team, checked to the penny", "Hours across both clock changes"],
+    "deductions": [
+      { "severity": "blocker", "points": 15, "status": "fixed", "text": "Pay was rounded per shift in floating-point pounds, so totals drifted by a penny", "where": "src/pay.ts:18", "snippet": "total += shift.hours * rate  // 85.80000000000001" }
+    ],
+    "screenshot": "shots/numbers.png",
+    "caption": "What the screenshot shows"
+  }
+}
+```
+
+- Write for someone who doesn't code. `looked_at` lists what you actually opened, ran or clicked, not what the skill could have checked.
+- Each finding you scored is one deduction, with the same `severity` and `points` as section 1 and `status` `fixed` or `open`. The open points should add up to 100 minus the after score, and the fixed points to the gap from before; the card shows the sum and labels any shortfall as small items not listed, so a gap is visible.
+- `snippet` is the real code at `where`, copied and trimmed to about eight lines, never paraphrased or invented. A `-`/`+` pair of lines works well for a before and after.
+- `screenshot` is optional: a path relative to `report.html` for something visible, saved in `.qa-review/shots/`. Take it with the browser you tested in.
+- The `?public` view hides every file path and, for open deductions, the text and snippet too, leaving only severity and points. `summary` and `looked_at` stay visible, so don't describe an open problem there in a way that helps someone use it.
+- Use ids and counts in snippets and screenshots, never real customer names or data.
+
 The template works out the overall score, the verdict and the gates. Open it in a browser before handing it over. `report.html?public` hides file paths, the URL and open items for sharing outside the team. Don't put real customer data in the report: use row counts and ids, not names.
 
 ## 5. History

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The missing penny · Claude QA skills</title>
+<style>
+  :root { --paper: oklch(0.965 0.006 160); --surface: oklch(1 0 0); --ink: oklch(0.21 0.03 175); --muted: oklch(0.48 0.02 175); --faint: oklch(0.21 0.03 175 / 0.1); --accent: oklch(0.62 0.15 45); --pass: oklch(0.5 0.13 155); --fail: oklch(0.58 0.19 28); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+  a { color: inherit; } .back { font-size: 14px; color: var(--muted); }
+  h1 { font: 400 clamp(34px, 5vw, 56px)/1.05 Georgia, serif; letter-spacing: -0.02em; margin-top: 18px; }
+  .lede { margin-top: 12px; font-size: 18px; max-width: 62ch; color: oklch(0.36 0.02 175); }
+  .controls { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 20px 36px; }
+  .controls b { display: block; font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--faint); padding: 4px; border-radius: 12px; }
+  .seg button { border: 0; background: none; padding: 9px 14px; border-radius: 9px; font: 600 14px system-ui, sans-serif; color: var(--ink); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 3px oklch(0.2 0.03 175 / 0.15); }
+  .grid { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel { background: var(--surface); border-radius: 18px; padding: 20px 22px; box-shadow: 0 1px 2px oklch(0.2 0.03 175 / 0.06); }
+  .panel h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+  pre { background: var(--ink); color: oklch(0.92 0.01 160); border-radius: 12px; padding: 14px 16px; font: 13px/1.65 ui-monospace, Consolas, monospace; overflow-x: auto; white-space: pre; }
+  .hl { color: oklch(0.82 0.13 75); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding-bottom: 6px; }
+  td { padding: 9px 0; border-top: 1px solid var(--faint); font-variant-numeric: tabular-nums; }
+  tr.leak td { color: var(--fail); font-weight: 600; }
+  .empty { padding: 18px 0; color: var(--muted); border-top: 1px solid var(--faint); }
+  .verdict { margin-top: 16px; padding: 14px 16px; border-radius: 12px; font-weight: 600; }
+  .verdict.bad { background: oklch(0.58 0.19 28 / 0.1); color: var(--fail); }
+  .verdict.ok { background: oklch(0.62 0.14 155 / 0.12); color: var(--pass); }
+  .verdict.meh { background: oklch(0.74 0.14 75 / 0.16); color: oklch(0.45 0.1 70); }
+  .note { margin-top: 28px; font-size: 15px; color: var(--muted); max-width: 70ch; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>
+<style>
+  input { width: 100%; font: 15px ui-monospace, Consolas, monospace; padding: 6px 8px; border: 1px solid var(--faint); border-radius: 8px; background: var(--paper); }
+  td { padding: 6px 8px 6px 0; } .r { text-align: right; }
+  .way { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--faint); align-items: baseline; }
+  .way b { font: 600 26px/1 ui-monospace, Consolas, monospace; } .way small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+  .way.off b { color: var(--fail); } .way.ok b { color: var(--pass); }
+  .add { margin-top: 10px; border: 0; background: var(--faint); border-radius: 8px; padding: 6px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html">← Claude QA skills</a>
+  <h1>The missing penny</h1>
+  <p class="lede">A week of shifts, three ways of adding up the pay. Floating-point numbers can't hold most pence exactly, and rounding each line before adding moves the total. Payroll's worked example decides which answer is right; the app has to match it to the penny.</p>
+  <div class="grid">
+    <div class="panel"><h2>Shifts (edit any number)</h2>
+      <table><thead><tr><th>Hours</th><th>Rate £</th><th class="r">Exact line</th></tr></thead><tbody id="rows"></tbody></table>
+      <button class="add" id="add" type="button">Add a 30-minute allowance at £2.01</button></div>
+    <div class="panel"><h2>Weekly total</h2><div id="ways"></div></div>
+  </div>
+  <p class="note"><code>qa-numbers</code> asks for the worked examples before it reads the code, then checks every total against them. When two readings of a rule are both plausible, it asks rather than guessing, and puts the question in the report.</p>
+</div>
+<script>
+  let ROWS = [[7.25, 11.47], [3.75, 12.21], [5.25, 11.47], [6.75, 12.21]];
+  // Exact: hours in hundredths × rate in pence is a whole number of 1/100 pence. One rounding, half up, at the end.
+  const hund = x => Math.round(x * 100);
+  const exactLine = ([h, r]) => hund(h) * hund(r);              // in 1/100 pence, exact
+  const pounds = p => '£' + (p / 100).toFixed(2);
+  const roundHalfUp = n => Math.floor((n + 50) / 100);           // 1/100 pence -> pence
+  function render() {
+    document.getElementById('rows').innerHTML = ROWS.map(([h, r], i) => `<tr><td><input data-i="${i}" data-j="0" value="${h}" inputmode="decimal" aria-label="Hours, shift ${i + 1}"></td><td><input data-i="${i}" data-j="1" value="${r}" inputmode="decimal" aria-label="Rate, shift ${i + 1}"></td><td class="r">£${(exactLine([h, r]) / 10000).toFixed(4)}</td></tr>`).join('');
+    calc();
+  }
+  function calc() {
+    const exact = roundHalfUp(ROWS.reduce((t, x) => t + exactLine(x), 0));
+    const perLine = ROWS.reduce((t, [h, r]) => t + Math.round(h * r * 100), 0);    // the usual bug: round each float line
+    const floatTotal = Math.round(ROWS.reduce((t, [h, r]) => t + h * r, 0) * 100); // float sum, rounded once
+    const ways = [
+      ['Pence, one rounding at the end', exact, 'Hours and rates as whole numbers, added exactly, rounded once. This matches payroll\'s worked example.'],
+      ['Floats, each line rounded, then added', perLine, 'What the code did before. Each line is rounded on its own, so the half-pennies pile up: 7.25 h × £11.47 is £83.1575, which becomes £83.16.'],
+      ['Floats, added, then rounded', floatTotal, 'Right here, but only by luck: 0.5 h × £2.01 is 1.0049999… in floating point and rounds the wrong way. Add that shift to see.'],
+    ];
+    document.getElementById('ways').innerHTML = ways.map(([t, p, n], i) => `<div class="way ${i ? (p === exact ? '' : 'off') : 'ok'}"><span>${t}</span><b>${pounds(p)}</b><small>${i && p !== exact ? `${p > exact ? '+' : '−'}${Math.abs(p - exact)}p against the worked example. ` : ''}${n}</small></div>`).join('');
+  }
+  document.getElementById('rows').addEventListener('input', e => { const { i, j } = e.target.dataset; const v = parseFloat(e.target.value); if (!isNaN(v)) { ROWS[i][j] = v; calc(); } });
+  document.getElementById('rows').addEventListener('change', render);
+  document.getElementById('add').onclick = () => { ROWS.push([0.5, 2.01]); render(); };
+  render();
+</script>
+</body>
+</html>

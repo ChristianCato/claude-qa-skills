@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The quoted comma · Claude QA skills</title>
+<style>
+  :root { --paper: oklch(0.965 0.006 160); --surface: oklch(1 0 0); --ink: oklch(0.21 0.03 175); --muted: oklch(0.48 0.02 175); --faint: oklch(0.21 0.03 175 / 0.1); --accent: oklch(0.62 0.15 45); --pass: oklch(0.5 0.13 155); --fail: oklch(0.58 0.19 28); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+  a { color: inherit; } .back { font-size: 14px; color: var(--muted); }
+  h1 { font: 400 clamp(34px, 5vw, 56px)/1.05 Georgia, serif; letter-spacing: -0.02em; margin-top: 18px; }
+  .lede { margin-top: 12px; font-size: 18px; max-width: 62ch; color: oklch(0.36 0.02 175); }
+  .controls { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 20px 36px; }
+  .controls b { display: block; font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--faint); padding: 4px; border-radius: 12px; }
+  .seg button { border: 0; background: none; padding: 9px 14px; border-radius: 9px; font: 600 14px system-ui, sans-serif; color: var(--ink); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 3px oklch(0.2 0.03 175 / 0.15); }
+  .grid { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel { background: var(--surface); border-radius: 18px; padding: 20px 22px; box-shadow: 0 1px 2px oklch(0.2 0.03 175 / 0.06); }
+  .panel h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+  pre { background: var(--ink); color: oklch(0.92 0.01 160); border-radius: 12px; padding: 14px 16px; font: 13px/1.65 ui-monospace, Consolas, monospace; overflow-x: auto; white-space: pre; }
+  .hl { color: oklch(0.82 0.13 75); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding-bottom: 6px; }
+  td { padding: 9px 0; border-top: 1px solid var(--faint); font-variant-numeric: tabular-nums; }
+  tr.leak td { color: var(--fail); font-weight: 600; }
+  .empty { padding: 18px 0; color: var(--muted); border-top: 1px solid var(--faint); }
+  .verdict { margin-top: 16px; padding: 14px 16px; border-radius: 12px; font-weight: 600; }
+  .verdict.bad { background: oklch(0.58 0.19 28 / 0.1); color: var(--fail); }
+  .verdict.ok { background: oklch(0.62 0.14 155 / 0.12); color: var(--pass); }
+  .verdict.meh { background: oklch(0.74 0.14 75 / 0.16); color: oklch(0.45 0.1 70); }
+  .note { margin-top: 28px; font-size: 15px; color: var(--muted); max-width: 70ch; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>
+<style>
+  textarea { width: 100%; min-height: 150px; font: 13.5px/1.6 ui-monospace, Consolas, monospace; border: 0; border-radius: 12px; padding: 14px 16px; background: var(--ink); color: oklch(0.92 0.01 160); resize: vertical; }
+  td.bad { color: var(--fail); font-weight: 600; } tr.shifted td { background: oklch(0.58 0.19 28 / 0.07); }
+  .tot { margin-top: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .wide { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html">← Claude QA skills</a>
+  <h1>The quoted comma</h1>
+  <p class="lede">Excel wraps a cell in quotes when it holds a comma. Code that splits each line on commas doesn't know that, so "Smith, Jo" becomes two cells and every column after it moves one to the right. Edit the file and watch both readers.</p>
+  <div class="grid">
+    <div class="panel wide"><h2>timesheet.csv (edit me)</h2><textarea id="csv" spellcheck="false" aria-label="CSV file">name,site,hours,staff_id
+"Smith, Jo",Leeds,37.5,00412
+Patel A,Daventry,40,00977
+"O'Neill, Sam ""Sammy""",Leeds,22.5,01003
+Byrne M,Leeds,16,00120</textarea></div>
+    <div class="panel"><h2>Before: <code>line.split(',')</code></h2><div id="naive"></div></div>
+    <div class="panel"><h2>After: a reader that respects quotes</h2><div id="good"></div></div>
+  </div>
+  <div class="verdict" id="verdict"></div>
+  <p class="note">This is the bug <code>qa-data</code> looks for in every import and export: names with commas, quotes and accents, dates, and ids with leading zeros, round-tripped through Excel. A file that goes out and comes back should have the same rows, columns and totals.</p>
+</div>
+<script>
+  // The bug, exactly as it usually appears.
+  const naive = text => text.split(/\r?\n/).filter(Boolean).map(l => l.split(','));
+  // RFC 4180: quotes wrap a field, "" inside quotes is one quote, commas and newlines inside quotes are data.
+  function parse(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(Boolean));
+  }
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function table(rows) {
+    const head = rows[0] || [], body = rows.slice(1), w = head.length;
+    let total = 0, bad = 0;
+    const html = `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r => {
+      const hours = Number(r[2]), shifted = r.length !== w; if (shifted || isNaN(hours)) bad++; if (!isNaN(hours)) total += hours;
+      return `<tr class="${shifted ? 'shifted' : ''}">${r.slice(0, Math.max(w, r.length)).map((c, i) => `<td class="${i === 2 && isNaN(Number(c)) ? 'bad' : ''}">${esc(c)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
+    return [html + `<p class="tot">Total hours: <b>${total}</b>${bad ? ` · <span style="color:var(--fail)">${bad} row${bad > 1 ? 's' : ''} read wrongly</span>` : ''}</p>`, total, bad];
+  }
+  function render() {
+    const t = document.getElementById('csv').value;
+    const [a, ta, ba] = table(naive(t)), [b, tb] = table(parse(t));
+    document.getElementById('naive').innerHTML = a; document.getElementById('good').innerHTML = b;
+    const v = document.getElementById('verdict');
+    v.className = 'verdict ' + (ba ? 'bad' : 'ok');
+    v.textContent = ba ? `The split reader got ${ba} row${ba > 1 ? 's' : ''} wrong and lost ${tb - ta} hours from the total, without an error. Major, −8 points on Data.` : 'No quoted commas in the file, so both readers agree. Add a name like "Smith, Jo" to see the difference.';
+  }
+  document.getElementById('csv').addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>

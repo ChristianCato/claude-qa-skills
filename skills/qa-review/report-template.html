@@ -23,8 +23,8 @@
     "tested": ["http://localhost:5173 with the seed data", "WebKit (Safari engine) at 390 px"],
     "excluded": ["Load testing", "Third-party systems beyond how this app calls them", "Real customer data"]
   },
-  "before": { "flows": 55, "numbers": 46, "edge": 62, "data": 70, "jobs": 58, "browsers": 77, "tests": 40 },
-  "after":  { "flows": 100, "numbers": 97, "edge": 91, "data": 94, "jobs": 89, "browsers": 97, "tests": 85 },
+  "before": { "flows": 55, "numbers": 53, "edge": 62, "data": 70, "jobs": 58, "browsers": 77, "tests": 40 },
+  "after":  { "flows": 100, "numbers": 97, "edge": 91, "data": 100, "jobs": 89, "browsers": 97, "tests": 85 },
   "flows": [
     { "name": "Sign in with a magic link", "result": "pass" },
     { "name": "Add a shift and see it on the rota", "result": "fixed" },
@@ -54,6 +54,7 @@
     { "category": "tests", "text": "15 tests added: the 12 worked examples and 3 regressions", "where": "src/pay.test.ts" }
   ],
   "left": [
+    { "category": "numbers", "severity": "minor", "text": "Hours show to 1 decimal place on the rota and 2 on the payslip", "why": "Payroll team deciding which one is right" },
     { "category": "jobs", "severity": "minor", "text": "No alert when the nightly import fails", "why": "Owner choosing between email and Teams" }
   ],
   "next": [
@@ -61,6 +62,44 @@
     { "category": "tests", "text": "Run the tests on every pull request", "points": 1 },
     { "category": "edge", "text": "Show a retry when the network drops mid-save", "points": 1 }
   ],
+  "details": {
+    "flows": {
+      "summary": "Three of the six journeys the app exists for failed when walked end to end. All three work now, and each has a test that walks it.",
+      "looked_at": ["Each critical flow, clicked through in Chrome and WebKit with the seed data", "What the screen shows after each save, without refreshing", "The network tab and console during each flow", "The daily HR import, read in code; it runs at 7am against a live system, so it is marked to confirm"],
+      "screenshot": "../../assets/report-examples/qa-flow-before.png",
+      "caption": "Before: the shift saved, but the rota still showed the old week until a refresh.",
+      "deductions": [
+        { "severity": "blocker", "points": 15, "status": "fixed", "text": "Adding a shift saved it but the rota didn't show it until a refresh, so managers added it again", "where": "src/rota/useShifts.ts:33", "snippet": "await supabase.from('shifts').insert(shift)\n// missing: refetch() or adding the row to local state" },
+        { "severity": "blocker", "points": 15, "status": "fixed", "text": "Exporting a month with more than 500 shifts failed with a blank file", "where": "src/export.ts:28" },
+        { "severity": "blocker", "points": 15, "status": "fixed", "text": "An overnight shift across the October clock change couldn't be saved: the form said it ended before it started", "where": "src/hours.ts:12" }
+      ]
+    },
+    "numbers": {
+      "summary": "Pay totals were a penny out on three of twelve worked examples, and overnight shifts lost an hour at the clock change. Both match the worked examples now.",
+      "looked_at": ["Twelve worked examples from the payroll team, checked to the penny", "How money is stored and rounded", "Hours across both 2026 clock changes in Europe/London", "Totals on screen against totals in the export"],
+      "deductions": [
+        { "severity": "minor", "points": 3, "status": "open", "text": "Hours show to 1 decimal place on the rota and 2 on the payslip", "where": "src/format.ts:8" },
+        { "severity": "blocker", "points": 15, "status": "fixed", "text": "Pay was worked out in floating-point pounds and rounded per shift, so totals drifted by a penny", "where": "src/pay.ts:18", "snippet": "// before\ntotal += shift.hours * rate         // 7.5 * 11.44 = 85.80000000000001\nreturn Math.round(total * 100) / 100\n// after: work in pence, round once at the end" },
+        { "severity": "major", "points": 8, "status": "fixed", "text": "Overnight shifts over the clock change were counted 1 hour short", "where": "src/hours.ts:41", "snippet": "const hours = (end.getHours() - start.getHours() + 24) % 24\n// ignores the extra hour on 25 October; now uses the real elapsed time" },
+        { "severity": "major", "points": 8, "status": "fixed", "text": "The export's week started on Sunday; the screen's started on Monday", "where": "src/export.ts:40" },
+        { "severity": "major", "points": 8, "status": "fixed", "text": "The weekly total added up already-rounded lines instead of rounding the total", "where": "src/pay.ts:30" },
+        { "severity": "minor", "points": 3, "status": "fixed", "text": "A negative adjustment showed as NaN", "where": "src/format.ts:3" },
+        { "severity": "polish", "points": 1, "status": "fixed", "text": "Export totals had no pound sign" },
+        { "severity": "polish", "points": 1, "status": "fixed", "text": "No thousands separator on monthly totals" }
+      ]
+    },
+    "data": {
+      "summary": "The Excel export wrote dates as text and split any name with a comma into two columns. It now reopens with the same numbers, dates and names it went out with.",
+      "looked_at": ["The Excel and CSV exports, opened again in Excel and LibreOffice", "Names with commas, quotes and accents", "Dates, numbers and staff ids with leading zeros", "The CSV import against the same file"],
+      "deductions": [
+        { "severity": "blocker", "points": 15, "status": "fixed", "text": "Dates were written as text, so sorting by date in Excel put 10 March before 2 March", "where": "src/export.ts:12" },
+        { "severity": "major", "points": 8, "status": "fixed", "text": "The CSV import split on every comma, so \"Smith, Jo\" became two columns and shifted the row", "where": "src/csv.ts:5", "snippet": "const cells = line.split(',')\n// \"Smith, Jo\",Leeds,37.5  ->  ['\"Smith', ' Jo\"', 'Leeds', '37.5']\n// now: a parser that respects quotes" },
+        { "severity": "minor", "points": 3, "status": "fixed", "text": "Export file names had no date, so a second export overwrote the first", "where": "src/export.ts:51" },
+        { "severity": "minor", "points": 3, "status": "fixed", "text": "Leading zeros were dropped from staff ids such as 00412", "where": "src/export.ts:19" },
+        { "severity": "polish", "points": 1, "status": "fixed", "text": "Header row mixed Title Case and sentence case" }
+      ]
+    }
+  },
   "history": [ { "date": "2026-11-20", "overall": 52 } ]
 }
 </script>
@@ -173,6 +212,42 @@
   @media (max-width: 560px) { .cats { grid-template-columns: 1fr; } .ring { width: 180px; height: 180px; } .ring .score b { font-size: 60px; } .scope dl { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { *, .reveal { transition: none !important; opacity: 1 !important; transform: none !important; } }
   @media print { body { background: #fff; padding: 0; } .reveal { opacity: 1; transform: none; } .card, .cat { box-shadow: none; border: 1px solid #ddd; } .hero, .card, .cat { break-inside: avoid; } .track .fill { transition: none; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+  /* Drill-down: an area card opens what was looked at, each deduction and a real example */
+  .cat[data-k] { cursor: pointer; }
+  .cat[data-k]:hover { box-shadow: 0 0 0 2px var(--ink), 0 6px 20px -10px oklch(0.2 0.03 175 / 0.15); }
+  .cat[data-k]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .cat .why { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .cat[data-k]:hover .why { color: var(--ink); }
+  dialog.drill { margin: auto; border: 0; padding: 0; border-radius: 22px; width: min(760px, 100% - 24px); max-height: min(90vh, 960px); background: var(--surface); color: var(--ink); box-shadow: 0 40px 90px -30px oklch(0.2 0.03 175 / 0.55); }
+  dialog.drill::backdrop { background: oklch(0.2 0.03 175 / 0.5); }
+  .drill .in-d { display: grid; }
+  .drill header { background: var(--ink); color: oklch(0.96 0.01 160); padding: 22px 26px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; position: sticky; top: 0; z-index: 1; }
+  .drill header .big { font: 600 52px/1 "Hanken Grotesk", sans-serif; letter-spacing: -0.05em; color: var(--band); }
+  .drill header h2 { font-size: 20px; font-weight: 600; }
+  .drill header p { font-size: 13px; color: oklch(0.8 0.02 160); }
+  .drill .x { background: oklch(1 0 0 / 0.1); color: inherit; border: 0; border-radius: 999px; padding: 8px 14px; font: 600 13px "Hanken Grotesk", sans-serif; cursor: pointer; }
+  .drill .x:hover { background: oklch(1 0 0 / 0.2); }
+  .drill .body { padding: 22px 26px 30px; display: grid; gap: 24px; }
+  .drill h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .drill .lead { font-size: 16px; }
+  .drill .looked { padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+  .drill .deds { padding: 0; }
+  .drill .ded { list-style: none; display: grid; grid-template-columns: 52px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--faint); font-size: 14px; }
+  .drill .ded .p { font: 600 22px/1 "Hanken Grotesk", sans-serif; letter-spacing: -0.03em; color: var(--b-not); font-variant-numeric: tabular-nums; }
+  .drill .ded.done .p { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .drill .ded p { margin-top: 3px; }
+  .drill .sev { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-right: 8px; }
+  .drill .sev.blocker { color: var(--b-not); } .drill .sev.major { color: oklch(0.55 0.15 48); } .drill .sev.minor, .drill .sev.polish { color: var(--muted); }
+  .drill .st { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: oklch(0.58 0.19 28 / 0.12); color: var(--b-not); }
+  .drill .done .st { background: oklch(0.62 0.14 155 / 0.12); color: oklch(0.45 0.12 155); }
+  .drill .ded code { display: inline-block; margin-top: 6px; font: 12px ui-monospace, Consolas, monospace; color: var(--muted); }
+  .drill pre { margin-top: 8px; background: var(--ink); color: oklch(0.92 0.01 160); border-radius: 10px; padding: 12px 14px; font: 12.5px/1.6 ui-monospace, Consolas, monospace; overflow-x: auto; white-space: pre; }
+  .drill .sum { font-size: 14px; background: var(--faint); border-radius: 12px; padding: 12px 16px; font-variant-numeric: tabular-nums; }
+  .drill figure img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--faint); }
+  .drill figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 560px) { .drill header { grid-template-columns: auto 1fr; } .drill .x { grid-column: span 2; justify-self: start; } .drill .body, .drill header { padding-left: 18px; padding-right: 18px; } }
+  @media print { dialog.drill { display: none; } }
 </style>
 </head>
 <body>
@@ -361,6 +436,51 @@
     document.querySelectorAll('.was').forEach(el => el.style.opacity = 0.55);
   }));
   matchMedia('print').addEventListener('change', () => document.querySelectorAll('.cat .fill').forEach(el => el.style.width = el.dataset.w + '%'));
+
+  // Drill-down: each area card with an entry in D.details opens a plain-English breakdown:
+  // what was looked at, every deduction with its severity and points, and a snippet or screenshot.
+  // Public view: no file paths at all, and open deductions keep only severity and points.
+  const DET = D.details || {}, SEV = { blocker: 0, major: 1, minor: 2, polish: 3 };
+  const drill = document.body.appendChild(document.createElement('dialog'));
+  drill.className = 'drill'; drill.setAttribute('aria-labelledby', 'drill-h');
+  document.querySelectorAll('#cats .cat').forEach((el, i) => {
+    const k = CATS[i][0];
+    if (!DET[k] || D.after[k] == null) return;
+    el.dataset.k = k; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-haspopup', 'dialog');
+    el.setAttribute('aria-label', `${label(k)}: ${D.after[k]} out of 100. Show why`);
+    el.querySelector('.value').insertAdjacentHTML('beforeend', '<span class="why" aria-hidden="true">Why this score ›</span>');
+  });
+  const openDrill = k => {
+    const d = DET[k], a = D.after[k], b = D.before?.[k], fixed = x => x.status === 'fixed';
+    const ded = [...(d.deductions || [])].sort((x, y) => fixed(x) - fixed(y) || (SEV[x.severity] ?? 9) - (SEV[y.severity] ?? 9));
+    const open = ded.filter(x => !fixed(x)), sum = xs => xs.reduce((t, x) => t + (+x.points || 0), 0);
+    const lost = sum(open), back = sum(ded.filter(fixed)), rest = 100 - lost - a;
+    const looked = [].concat(d.looked_at || []);
+    const arith = d.basis ? esc(d.basis)
+      : `Starts at 100. ${open.length ? `Open items take off ${lost}` : 'Nothing is still open'}${rest > 0 ? `, and ${rest} more come${rest === 1 ? 's' : ''} from small items not listed here` : ''}. Score now: <b>${a}</b>.`
+        + (b != null && back ? ` It was ${b} before this review; the fixes below won back ${back}.` : '');
+    const item = x => { const hide = PUBLIC && !fixed(x);
+      return `<li class="ded${fixed(x) ? ' done' : ''}"><span class="p">${+x.points ? '−' + x.points : ''}</span><div>
+        <span class="sev ${esc(x.severity)}">${esc(x.severity)}</span><span class="st">${fixed(x) ? 'Fixed' : 'Open'}</span>
+        <p>${hide ? 'Details are kept private until it is fixed.' : esc(x.text)}</p>
+        ${x.where && !PUBLIC ? `<code>${esc(x.where)}</code>` : ''}${x.snippet && !hide ? `<pre>${esc(x.snippet)}</pre>` : ''}</div></li>`; };
+    const shot = d.screenshot && (!PUBLIC || !open.length);
+    drill.innerHTML = `<div class="in-d" style="--band:${band(a)[1]}">
+      <header><span class="big num">${a}</span><div><h2 id="drill-h">${label(k)}</h2><p>${b != null ? `Was ${b} · ` : ''}${esc(catsEl.querySelector(`[data-k="${k}"] .skill`).textContent)}</p></div><button class="x" type="button">Close</button></header>
+      <div class="body">
+        ${d.summary ? `<p class="lead">${esc(d.summary)}</p>` : ''}
+        ${looked.length ? `<div><h3>What was looked at</h3><ul class="looked">${looked.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+        <div><h3>Why it scored ${a}</h3><p class="sum">${arith}</p>${ded.length ? `<ul class="deds">${ded.map(item).join('')}</ul>` : ''}</div>
+        ${shot ? `<figure><h3>What it looked like</h3><img src="${esc(d.screenshot)}" alt="${esc(d.caption || 'Screenshot for ' + label(k))}" loading="lazy">${d.caption ? `<figcaption>${esc(d.caption)}</figcaption>` : ''}</figure>` : ''}
+      </div></div>`;
+    drill.showModal();
+    drill.querySelector('.x').focus();
+  };
+  const catsEl = document.getElementById('cats');
+  catsEl.addEventListener('click', e => { const c = e.target.closest('.cat[data-k]'); if (c) openDrill(c.dataset.k); });
+  catsEl.addEventListener('keydown', e => { const c = e.target.closest('.cat[data-k]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDrill(c.dataset.k); } });
+  drill.addEventListener('click', e => { if (e.target === drill || e.target.closest('.x')) drill.close(); });
+  if (location.hash.startsWith('#area-') && DET[location.hash.slice(6)]) openDrill(location.hash.slice(6));
 </script>
 </body>
 </html>
