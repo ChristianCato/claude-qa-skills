@@ -22,6 +22,7 @@ Be clear about what it proves. A review shows which flows worked and which numbe
    5. `qa-jobs`: scheduled jobs, webhooks and third-party APIs (if any)
    6. `qa-browsers`: browsers, devices, locales and slow networks
    7. `qa-tests`: last, to turn every fix into a test and make sure the suite runs on its own
+   After each fix, check `git diff --stat` shows only the lines you meant to change. Tools on Windows can quietly rewrite a whole file's line endings, which buries a three-line fix in a 20,000-line diff nobody can review. Keep the file's own line endings.
 5. **Prove the fixes.** Walk every critical flow again. Re-run the worked examples and the full test suite. A fix isn't done until the flow or example that failed now passes, and a test would catch it breaking again.
 6. **Score again** the same way.
 7. **Write the report** in chat (format at the end), **and the HTML report card** (section 4).
