@@ -1,0 +1,5 @@
+{
+  "name": "qa-skills",
+  "description": "Claude Code skills that check websites, apps and tools built with Claude actually work and give the right answers: qa-review, critical flows, numbers, edge cases, data, jobs and integrations, browsers and devices, and tests.",
+  "version": "1.0.0"
+}

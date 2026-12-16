@@ -1,0 +1,11 @@
+{
+  "name": "claude-qa-skills",
+  "owner": { "name": "Christian Cato" },
+  "plugins": [
+    {
+      "name": "qa-skills",
+      "source": "./",
+      "description": "Eight skills that walk the flows an app exists for, check its numbers against worked examples, try the awkward cases, and leave tests behind, with a report card."
+    }
+  ]
+}
