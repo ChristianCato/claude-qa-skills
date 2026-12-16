@@ -100,6 +100,14 @@
   .demo b { font-size: 18px; } .demo p { margin-top: 6px; font-size: 15px; color: oklch(0.4 0.02 175); }
   @media (max-width: 920px) { .demos { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 560px) { .demos { grid-template-columns: 1fr; } }
+  /* Day to day: what to ask, and which skills it runs */
+  table.t { width: 100%; border-collapse: collapse; margin-top: 32px; font-size: 15px; background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px oklch(0.2 0.03 200 / 0.05); }
+  table.t th, table.t td { text-align: left; padding: 14px 18px; border-top: 1px solid var(--faint); vertical-align: top; }
+  table.t th { font-size: 13px; font-weight: 600; color: var(--muted); border-top: 0; }
+  table.t td:first-child { font-weight: 600; width: 26%; }
+  table.t td:last-child { width: 24%; color: var(--muted); }
+  table.t code { font: 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  @media (max-width: 720px) { table.t td:first-child, table.t td:last-child { width: auto; } table.t th, table.t td { padding: 12px; } }
 </style>
 </head>
 <body>
@@ -109,6 +117,7 @@
     <b>Claude QA skills</b>
     <div class="links">
       <a href="#skills">Skills</a>
+      <a href="#day">Day to day</a>
       <a href="#report">Report card</a>
       <a href="#questions">Questions</a>
       <a href="#demos">Try it</a>
@@ -140,6 +149,26 @@
     <h2>What it checks, in the order it checks it.</h2>
     <p class="lede">Each skill lists every problem with its file, line, severity and how to reproduce it, fixes what's clear, asks about anything that's really a business rule, and turns each fix into a test.</p>
     <div class="skills" id="skill-grid"></div>
+  </div>
+</section>
+
+<section id="day">
+  <div class="wrap">
+    <h2>Day to day.</h2>
+    <p class="lede">You don't have to name the skills; Claude picks them when a request fits. You don't need to be a developer either. Some of the jobs they cover:</p>
+    <table class="t">
+      <thead><tr><th>When</th><th>Ask Claude</th><th>Runs</th></tr></thead>
+      <tbody>
+        <tr><td>Before a tool or dashboard goes to a client</td><td>"Test this before I send it to the client."</td><td><code>/qa-review</code></td></tr>
+        <tr><td>A number someone acts on: budgets, pacing, pay, forecasts</td><td>"Check the pacing numbers against a worked example."</td><td><code>qa-numbers</code></td></tr>
+        <tr><td>Importing or exporting CSV or Excel</td><td>"Check the export opens in Excel with the same numbers and dates."</td><td><code>qa-data</code></td></tr>
+        <tr><td>A scheduled job, feed or API pull</td><td>"What happens if the 7am import fails, or runs twice?"</td><td><code>qa-jobs</code></td></tr>
+        <tr><td>Forms and saving</td><td>"Check nothing is lost if someone double-clicks Save or the Wi-Fi drops."</td><td><code>qa-edge</code></td></tr>
+        <tr><td>"It doesn't work on my iPhone"</td><td>"Check it in Safari on an iPhone."</td><td><code>qa-browsers</code></td></tr>
+        <tr><td>A bug has just been fixed</td><td>"Add a test so this can't come back."</td><td><code>qa-tests</code></td></tr>
+        <tr><td>Handing a tool over to someone else</td><td><code>/qa-review</code>, and send them the report card</td><td>All of them</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
